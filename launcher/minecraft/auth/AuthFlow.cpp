@@ -17,6 +17,9 @@
 
 #include <Application.h>
 
+#include <tesla/TeslaAuthManager.h>
+#include <tesla/TeslaAccount.h>
+
 AuthFlow::AuthFlow(AccountData* data, Action action) : Task(), m_data(data)
 {
     if (data->type == AccountType::MSA) {
@@ -44,6 +47,31 @@ void AuthFlow::succeed()
 {
     m_data->validity_ = Validity::Certain;
     changeState(AccountTaskState::STATE_SUCCEEDED, tr("Finished all authentication steps"));
+
+    // Authenticate with Tesla Cloud using the same Microsoft account and the
+    // Minecraft access token that was just obtained. Cloud sync is optional,
+    // so failures here must never block launching the game.
+    if (m_data->type != AccountType::MSA || m_data->yggdrasilToken.token.isEmpty() ||
+        m_data->minecraftProfile.id.isEmpty()) {
+        return;
+    }
+
+    auto* authManager = APPLICATION ? APPLICATION->authManager() : nullptr;
+    if (!authManager) {
+        return;
+    }
+
+    // Already signed in to the cloud with this exact Minecraft account.
+    auto current = authManager->currentAccount();
+    if (authManager->isMicrosoftAccount() && current && current->msaUuid() == m_data->minecraftProfile.id) {
+        return;
+    }
+
+    try {
+        authManager->loginWithMicrosoftToken(m_data->yggdrasilToken.token, m_data->minecraftProfile.name);
+    } catch (...) {
+        // Silently ignore failures - Tesla Cloud is optional
+    }
 }
 
 void AuthFlow::executeTask()

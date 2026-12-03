@@ -71,6 +71,8 @@ class Version : public QObject, public BaseVersion, public BaseEntity {
     void setRecommended(bool recommended);
     void setProvidesRecommendations();
     void setData(const VersionFilePtr& data);
+    /// Set data from an external metadata provider and mark as loaded.
+    void setProviderData(const VersionFilePtr& data);
 
    signals:
     void typeChanged();

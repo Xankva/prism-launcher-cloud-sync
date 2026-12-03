@@ -89,7 +89,9 @@ class InstanceList : public QAbstractListModel {
     enum AdditionalRoles {
         GroupRole = Qt::UserRole,
         InstancePointerRole = 0x34B1CB48,  ///< Return pointer to real instance
-        InstanceIDRole = 0x34B1CB49        ///< Return id if the instance
+        InstanceIDRole = 0x34B1CB49,       ///< Return id if the instance
+        SyncStatusRole = 0x34B1CB4A,       ///< Return "Synced"/"Not synced" cloud status
+        SyncStatusSyncedRole = 0x34B1CB4B  ///< Return bool, true when the instance is synced
     };
     /*!
      * \brief Error codes returned by functions in the InstanceList class.

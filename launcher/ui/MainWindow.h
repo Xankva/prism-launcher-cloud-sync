@@ -59,6 +59,12 @@ class BaseProfilerFactory;
 class InstanceView;
 class KonamiCode;
 class InstanceTask;
+class TeslaAuthManager;
+class TeslaSyncEngine;
+
+namespace TeslaSync {
+struct SyncProgress;
+}
 
 namespace Ui {
 class MainWindow;
@@ -233,6 +239,18 @@ class MainWindow : public QMainWindow {
     void updateStatusCenter();
     void setInstanceActionsEnabled(bool enabled);
 
+    // Tesla Cloud sync
+    void onTeslaSyncClicked();
+    void onTeslaSyncProgress(const QString& syncId, const TeslaSync::SyncProgress& progress);
+    void onTeslaSyncCompleted(const QString& syncId, bool success, const QString& errorMessage);
+    void onInstanceLaunched(const QString& instanceId);
+    void onInstanceClosed(const QString& instanceId);
+    void updateTeslaSyncStatus();
+    bool checkCloudConnectivity();
+    void startAutoSync();
+    void syncSelectedInstance();
+    void validateSelectedInstance();
+
     void runModalTask(Task* task);
     void instanceFromInstanceTask(InstanceTask* task);
 
@@ -260,4 +278,10 @@ class MainWindow : public QMainWindow {
 
     // managed by the application object
     Task* m_versionLoadTask = nullptr;
+
+    // Tesla Cloud sync
+    QAction* m_teslaSyncAction = nullptr;
+    QAction* m_teslaSyncStatusAction = nullptr;
+    QString m_activeSyncId;
+    QTimer m_syncStatusTimer;
 };

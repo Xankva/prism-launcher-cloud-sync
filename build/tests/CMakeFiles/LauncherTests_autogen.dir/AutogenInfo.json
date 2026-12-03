@@ -1,0 +1,254 @@
+{
+	"BUILD_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests/LauncherTests_autogen",
+	"CMAKE_BINARY_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build",
+	"CMAKE_CURRENT_BINARY_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests",
+	"CMAKE_CURRENT_SOURCE_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/tests",
+	"CMAKE_EXECUTABLE" : "/usr/bin/cmake",
+	"CMAKE_LIST_FILES" : 
+	[
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/CMakeLists.txt",
+		"/usr/share/ECM/modules/ECMMarkAsTest.cmake",
+		"/usr/share/ECM/modules/ECMMarkNonGuiExecutable.cmake",
+		"/usr/share/cmake/Templates/TestDriver.cxx.in"
+	],
+	"CMAKE_SOURCE_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher",
+	"CROSS_CONFIG" : false,
+	"CXX_MODULE_UNITS" : [],
+	"DEP_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests/LauncherTests_autogen/deps",
+	"DEP_FILE_RULE_NAME" : "LauncherTests_autogen/timestamp",
+	"HEADERS" : [],
+	"HEADER_EXTENSIONS" : [ "h", "hh", "h++", "hm", "hpp", "hxx", "in", "txx" ],
+	"INCLUDE_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests/LauncherTests_autogen/include",
+	"MOC_COMPILATION_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests/LauncherTests_autogen/mocs_compilation.cpp",
+	"MOC_DEFINITIONS" : 
+	[
+		"LAUNCHER_APPLICATION",
+		"QT_CONCURRENT_LIB",
+		"QT_CORE_LIB",
+		"QT_DBUS_LIB",
+		"QT_DISABLE_DEPRECATED_UP_TO=0x060800",
+		"QT_FORCE_ASSERTS",
+		"QT_GUI_LIB",
+		"QT_NETWORKAUTH_LIB",
+		"QT_NETWORK_LIB",
+		"QT_NO_CONTEXTLESS_CONNECT",
+		"QT_NO_DEBUG",
+		"QT_OPENGL_LIB",
+		"QT_TESTCASE_BUILDDIR=\"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests\"",
+		"QT_TESTCASE_SOURCEDIR=\"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests\"",
+		"QT_TESTLIB_LIB",
+		"QT_WARN_DEPRECATED_UP_TO=0x060800",
+		"QT_WIDGETS_LIB",
+		"QT_XML_LIB",
+		"WITH_QTDBUS"
+	],
+	"MOC_DEPEND_FILTERS" : 
+	[
+		[
+			"Q_PLUGIN_METADATA",
+			"[\n][ \t]*Q_PLUGIN_METADATA[ \t]*\\([^\\)]*FILE[ \t]*\"([^\"]+)\""
+		]
+	],
+	"MOC_INCLUDES" : 
+	[
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/murmur2",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/murmur2/src",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/libnbtplusplus/include",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/libraries/libnbtplusplus",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/qdcss/include",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/buildconfig",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/LocalPeer/include",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/rainbow/include",
+		"/usr/include/qt6/QtCore",
+		"/usr/include/qt6",
+		"/usr/lib/qt6/mkspecs/linux-g++",
+		"/usr/include/qt6/QtWidgets",
+		"/usr/include/qt6/QtGui",
+		"/usr/include/qt6/QtXml",
+		"/usr/include/qt6/QtNetwork",
+		"/usr/include/qt6/QtConcurrent",
+		"/usr/include/qt6/QtNetworkAuth",
+		"/usr/include/qt6/QtOpenGL",
+		"/usr/include/qt6/QtDBus",
+		"/usr/include/qt6/QtTest",
+		"/usr/include",
+		"/usr/include/c++/16",
+		"/usr/include/c++/16/x86_64-pc-linux-gnu",
+		"/usr/include/c++/16/backward",
+		"/usr/lib/gcc/x86_64-pc-linux-gnu/16/include",
+		"/usr/local/include"
+	],
+	"MOC_MACRO_NAMES" : 
+	[
+		"Q_OBJECT",
+		"Q_GADGET",
+		"Q_NAMESPACE",
+		"Q_NAMESPACE_EXPORT",
+		"Q_GADGET_EXPORT",
+		"Q_ENUM_NS"
+	],
+	"MOC_OPTIONS" : [],
+	"MOC_PATH_PREFIX" : false,
+	"MOC_PREDEFS_CMD" : 
+	[
+		"/usr/bin/c++",
+		"-std=gnu++23",
+		"-w",
+		"-dM",
+		"-E",
+		"/usr/share/cmake/Modules/CMakeCXXCompilerABI.cpp"
+	],
+	"MOC_PREDEFS_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests/LauncherTests_autogen/moc_predefs.h",
+	"MOC_RELAXED_MODE" : false,
+	"MOC_SKIP" : [],
+	"MULTI_CONFIG" : false,
+	"PARALLEL" : 6,
+	"PARSE_CACHE_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests/CMakeFiles/LauncherTests_autogen.dir/ParseCache.txt",
+	"QT_MOC_EXECUTABLE" : "/usr/lib/qt6/moc",
+	"QT_UIC_EXECUTABLE" : "/usr/lib/qt6/uic",
+	"QT_VERSION_MAJOR" : 6,
+	"QT_VERSION_MINOR" : 12,
+	"SETTINGS_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests/CMakeFiles/LauncherTests_autogen.dir/AutogenUsed.txt",
+	"SOURCES" : 
+	[
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/tests/LauncherTests.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/CatPack_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/Commandline_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/DataPackParse_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/FileSystem_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/GZip_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/GradleSpecifier_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/INIFile_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/Index_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/JavaVersion_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/Library_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/MetaComponentParse_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/ModrinthUrl_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/MojangVersionFormat_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/Packwiz_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/ParseUtils_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/ResourceFolderModel_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/ResourcePackParse_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/ShaderPackParse_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/Task_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/TeslaAuthManager_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/TeslaSyncEngine_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/TexturePackParse_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/Version_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/WorldSaveParse_test.cpp",
+			"MU",
+			null
+		],
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/tests/XmlLogs_test.cpp",
+			"MU",
+			null
+		]
+	],
+	"UIC_OPTIONS" : [],
+	"UIC_SEARCH_PATHS" : [],
+	"UIC_SKIP" : [],
+	"UIC_UI_FILES" : [],
+	"USE_BETTER_GRAPH" : true,
+	"VERBOSITY" : 0
+}

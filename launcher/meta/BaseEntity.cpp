@@ -85,6 +85,11 @@ void BaseEntity::setSha256(QString sha256)
     m_sha256 = std::move(sha256);
 }
 
+void BaseEntity::setLoadStatus(LoadStatus status)
+{
+    m_loadStatus = status;
+}
+
 BaseEntity::LoadStatus BaseEntity::status() const
 {
     return m_loadStatus;

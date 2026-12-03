@@ -32,6 +32,7 @@ class ComponentUpdateTask : public Task {
     void performUpdateActions();
     void finalizeComponents();
 
+   public:
     void remoteLoadSucceeded(size_t index);
     void remoteLoadFailed(size_t index, const QString& msg);
     void checkIfAllFinished();

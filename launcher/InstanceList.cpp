@@ -60,6 +60,7 @@
 #include "WatchLock.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/INISettingsObject.h"
+#include "tesla/TeslaSyncEngine.h"
 
 #ifdef Q_OS_WIN32
 #include <windows.h>
@@ -73,6 +74,22 @@ InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs
     connect(this, &InstanceList::instancesChanged, this, &InstanceList::loadList);
 
     connect(m_watcher, &QFileSystemWatcher::directoryChanged, this, &InstanceList::instanceDirContentsChanged);
+
+    // Keep the per-instance cloud status fresh without polling the backend.
+    if (auto* syncEngine = APPLICATION->syncEngine()) {
+        connect(syncEngine, &TeslaSyncEngine::instanceSyncStateChanged, this,
+                [this](const QString& id, bool, const QDateTime&) {
+                    const QModelIndex idx = getInstanceIndexById(id);
+                    if (idx.isValid()) {
+                        emit dataChanged(idx, idx, { SyncStatusRole, SyncStatusSyncedRole });
+                    }
+                });
+        connect(syncEngine, &TeslaSyncEngine::instanceSyncStatesRefreshed, this, [this]() {
+            if (rowCount() > 0) {
+                emit dataChanged(index(0), index(rowCount() - 1), { SyncStatusRole, SyncStatusSyncedRole });
+            }
+        });
+    }
 
     for (const auto& dir : instDirs) {
         // Create and normalize path
@@ -170,6 +187,15 @@ QVariant InstanceList::data(const QModelIndex& index, int role) const
         }
         case InstanceIDRole: {
             return pdata->id();
+        }
+        case SyncStatusRole: {
+            auto* syncEngine = APPLICATION->syncEngine();
+            const bool synced = syncEngine && syncEngine->isInstanceSynced(pdata->id());
+            return synced ? tr("Synced") : tr("Not synced");
+        }
+        case SyncStatusSyncedRole: {
+            auto* syncEngine = APPLICATION->syncEngine();
+            return syncEngine && syncEngine->isInstanceSynced(pdata->id());
         }
         case Qt::EditRole:
         case Qt::DisplayRole: {

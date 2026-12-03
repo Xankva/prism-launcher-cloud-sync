@@ -1,5 +1,6 @@
 #include "ComponentUpdateTask.h"
 #include <algorithm>
+#include <memory>
 
 #include "Component.h"
 #include "ComponentUpdateTask_p.h"
@@ -13,6 +14,10 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/OneSixVersionFormat.h"
 #include "minecraft/ProfileUtils.h"
+#include "minecraft/metadata/MetadataResolver.h"
+#include "minecraft/metadata/MinecraftMetadataProvider.h"
+#include "minecraft/metadata/FabricLoaderMetadataProvider.h"
+#include "minecraft/VersionFile.h"
 #include "net/Mode.h"
 
 #include "Application.h"
@@ -97,7 +102,11 @@ LoadResult composeLoadResult(LoadResult a, LoadResult b)
     return a;
 }
 
-static LoadResult loadComponent(ComponentPtr component, Task::Ptr& loadTask, Net::Mode netmode)
+static LoadResult loadComponent(ComponentUpdateTask* owner,
+                                 ComponentPtr component,
+                                 Task::Ptr& loadTask,
+                                 size_t taskIndex,
+                                 Net::Mode netmode)
 {
     if (component->m_loaded) {
         qCDebug(instanceProfileResolveC) << component->getName() << "is already loaded";
@@ -131,14 +140,65 @@ static LoadResult loadComponent(ComponentPtr component, Task::Ptr& loadTask, Net
             component->m_loaded = true;
             result = LoadResult::LoadedLocal;
         } else {
-            loadTask = APPLICATION->metadataIndex()->loadVersion(component->m_uid, component->m_version, netmode);
-            loadTask->start();
-            if (netmode == Net::Mode::Online)
-                result = LoadResult::RequiresRemote;
-            else if (metaVersion->isLoaded())
-                result = LoadResult::LoadedLocal;
-            else
-                result = LoadResult::Failed;
+            // Try metadata provider first for known component types (e.g., net.minecraft,
+            // net.fabricmc.fabric-loader) when the default PrismLauncher metadata server
+            // is unavailable or returns 404.
+            auto provider = APPLICATION->metadataResolver()->providerFor(component->m_uid);
+            if (provider) {
+                // For Fabric Loader, set the Minecraft version context so it can query
+                // the Fabric Meta API with the correct game version.
+                if (component->m_uid == "net.fabricmc.fabric-loader") {
+                    QString mcVersion = component->m_parent->getComponentVersion("net.minecraft");
+                    auto flProvider =
+                        std::dynamic_pointer_cast<Meta::FabricLoaderMetadataProvider>(provider);
+                    if (flProvider && !mcVersion.isEmpty()) {
+                        flProvider->setMinecraftVersion(mcVersion);
+                    }
+                }
+
+                loadTask = provider->resolve(component->m_uid, component->m_version, netmode);
+
+                if (!loadTask) {
+                    result = LoadResult::Failed;
+                } else {
+                    // When the provider resolves, set the data on the Meta::Version and mark
+                    // the component as loaded. Connect to the provider's resolved signal rather
+                    // than loadTask->succeeded, because the provider may chain multiple downloads
+                    // (manifest + version JSON) and only emits resolved() when all are complete.
+                    auto mv = component->m_metaVersion;
+                    QObject::connect(provider.get(), &Meta::MetadataProvider::resolved,
+                                     owner, [component, mv, owner, taskIndex](
+                                         const QString& resolvedUid,
+                                         const QString& resolvedVersion,
+                                         std::shared_ptr<VersionFile> data) {
+                                         Q_UNUSED(resolvedUid);
+                                         Q_UNUSED(resolvedVersion);
+                                         mv->setProviderData(data);
+                                         owner->remoteLoadSucceeded(taskIndex);
+                                     });
+
+                    QObject::connect(provider.get(), &Meta::MetadataProvider::failed,
+                                     owner, [owner, taskIndex](const QString& uid,
+                                                                 const QString& version,
+                                                                 const QString& error) {
+                                         Q_UNUSED(uid);
+                                         Q_UNUSED(version);
+                                         owner->remoteLoadFailed(taskIndex, error);
+                                     });
+
+                    loadTask->start();
+                    result = LoadResult::RequiresRemote;
+                }
+            } else {
+                loadTask = APPLICATION->metadataIndex()->loadVersion(component->m_uid, component->m_version, netmode);
+                loadTask->start();
+                if (netmode == Net::Mode::Online)
+                    result = LoadResult::RequiresRemote;
+                else if (metaVersion->isLoaded())
+                    result = LoadResult::LoadedLocal;
+                else
+                    result = LoadResult::Failed;
+            }
         }
     }
     return result;
@@ -205,7 +265,7 @@ void ComponentUpdateTask::loadComponents()
             }
         }
 #else
-        singleResult = loadComponent(component, loadTask, d->netmode);
+        singleResult = loadComponent(this, component, loadTask, taskIndex, d->netmode);
         loadType = RemoteLoadStatus::Type::Version;
 #endif
         if (singleResult == LoadResult::LoadedLocal) {

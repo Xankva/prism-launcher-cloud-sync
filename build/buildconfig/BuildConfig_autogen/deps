@@ -1,0 +1,6 @@
+BuildConfig_autogen/timestamp: \
+	/home/rum/Documents/Useless_Project/Tesla_Launcher/build/buildconfig/BuildConfig.cpp \
+	/home/rum/Documents/Useless_Project/Tesla_Launcher/buildconfig/BuildConfig.cpp.in \
+	/home/rum/Documents/Useless_Project/Tesla_Launcher/buildconfig/BuildConfig.h \
+	/home/rum/Documents/Useless_Project/Tesla_Launcher/buildconfig/CMakeLists.txt \
+	/usr/bin/cmake

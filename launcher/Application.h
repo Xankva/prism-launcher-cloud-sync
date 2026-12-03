@@ -45,6 +45,7 @@
 #include <QFlag>
 #include <QIcon>
 #include <QMutex>
+#include <QSet>
 #include <QUrl>
 
 #include "QObjectPtr.h"
@@ -59,6 +60,10 @@ class ViewLogWindow;
 class GenericPageProvider;
 class QFile;
 class HttpMetaCache;
+namespace Meta {
+class Index;
+class MetadataResolver;
+}
 class SettingsObject;
 class InstanceList;
 class AccountList;
@@ -74,6 +79,8 @@ class ThemeManager;
 class IconTheme;
 class BaseInstance;
 class MinecraftInstance;
+class TeslaAuthManager;
+class TeslaSyncEngine;
 
 class LogModel;
 
@@ -132,6 +139,9 @@ class Application : public QApplication {
 
     InstanceList* instances() const { return m_instances.get(); }
 
+    TeslaAuthManager* authManager() const { return m_authManager.get(); }
+    TeslaSyncEngine* syncEngine() const { return m_syncEngine.get(); }
+
     IconList* icons() const { return m_icons.get(); }
 
     AccountList* accounts() const { return m_accounts.get(); }
@@ -147,6 +157,8 @@ class Application : public QApplication {
     HttpMetaCache* metacache();
 
     Meta::Index* metadataIndex();
+
+    Meta::MetadataResolver* metadataResolver();
 
     void updateCapabilities();
 
@@ -204,6 +216,10 @@ class Application : public QApplication {
 
     void oauthReplyRecieved(QVariantMap);
 
+    // Tesla Cloud sync lifecycle signals
+    void instanceLaunched(const QString& instanceId);
+    void instanceClosed(const QString& instanceId);
+
 #ifdef Q_OS_MACOS
     void clickedOnDock();
 #endif
@@ -235,6 +251,13 @@ class Application : public QApplication {
     void subRunningInstance();
     bool shouldExitNow() const;
 
+    // Tesla Cloud sync lifecycle
+    void onInstanceLaunched(const QString& instanceId);
+    void onInstanceClosed(const QString& instanceId);
+    bool hasPendingSyncs() const;
+    QSet<QString> m_pendingSyncIds;
+    mutable QMutex m_pendingSyncMutex;
+
    private:
     QHash<QString, int> m_qsaveResources;
     mutable QMutex m_qsaveResourcesMutex;
@@ -247,6 +270,7 @@ class Application : public QApplication {
 
     std::unique_ptr<HttpMetaCache> m_metacache;
     std::unique_ptr<Meta::Index> m_metadataIndex;
+    std::unique_ptr<Meta::MetadataResolver> m_metadataResolver;
 
     std::unique_ptr<SettingsObject> m_settings;
     std::unique_ptr<InstanceList> m_instances;
@@ -255,6 +279,8 @@ class Application : public QApplication {
     std::unique_ptr<TranslationsModel> m_translations;
     std::unique_ptr<GenericPageProvider> m_globalSettingsProvider;
     std::unique_ptr<ThemeManager> m_themeManager;
+    std::unique_ptr<TeslaAuthManager> m_authManager;
+    std::unique_ptr<TeslaSyncEngine> m_syncEngine;
 
     QMap<QString, std::shared_ptr<BaseProfilerFactory>> m_profilers;
 

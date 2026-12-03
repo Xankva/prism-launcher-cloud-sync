@@ -202,6 +202,30 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
         line.draw(painter, position);
     }
 
+    // Cloud sync status under the instance name.
+    const QString syncStatus = index.data(InstanceList::SyncStatusRole).toString();
+    if (!syncStatus.isEmpty()) {
+        const bool synced = index.data(InstanceList::SyncStatusSyncedRole).toBool();
+        QFont statusFont = opt.font;
+        statusFont.setPointSizeF(qMax(7.0, opt.font.pointSizeF() - 1.0));
+        painter->setFont(statusFont);
+
+        QColor statusColor =
+            opt.state & QStyle::State_Selected ? opt.palette.color(cg, QPalette::HighlightedText)
+                                               : opt.palette.color(cg, QPalette::Link);
+        if (!synced) {
+            statusColor = opt.state & QStyle::State_Selected ? opt.palette.color(cg, QPalette::HighlightedText)
+                                                             : opt.palette.color(cg, QPalette::Text);
+            statusColor.setAlpha(150);
+        }
+        painter->setPen(statusColor);
+
+        const QRect statusRect(opt.rect.left() + textMargin, qCeil(position.y() + height) + 2,
+                               opt.rect.width() - 2 * textMargin, 16);
+        painter->drawText(statusRect, Qt::AlignTop | Qt::AlignHCenter, syncStatus);
+        painter->setFont(opt.font);
+    }
+
     // FIXME: this really has no business of being here. Make generic.
     auto instance = (BaseInstance*)index.data(InstanceList::InstancePointerRole).value<void*>();
     if (instance) {
@@ -225,6 +249,10 @@ QSize ListViewDelegate::sizeHint(const QStyleOptionViewItem& option, const QMode
     int height = 48 + textMargin * 2 + 5;  // TODO: turn constants into variables
     QSize szz = viewItemTextSize(&opt);
     height += szz.height();
+    // Reserve one line for the cloud sync status drawn under the name.
+    if (!index.data(InstanceList::SyncStatusRole).toString().isEmpty()) {
+        height += 18;
+    }
     // FIXME: maybe the icon items could scale and keep proportions?
     QSize sz(100, height);
     return sz;

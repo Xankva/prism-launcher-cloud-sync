@@ -58,6 +58,9 @@
    <addaction name="separator"/>
    <addaction name="actionCAT"/>
    <addaction name="actionAccountsButton"/>
+   <addaction name="separator"/>
+   <addaction name="actionTeslaSync"/>
+   <addaction name="actionTeslaSyncStatus"/>
   </widget>
   <widget class="QToolBar" name="newsToolBar">
    <property name="windowTitle">
@@ -719,6 +722,31 @@
    </property>
    <property name="text">
     <string>Accounts</string>
+   </property>
+  </action>
+  <action name="actionTeslaSync">
+   <property name="icon">
+    <iconset theme="cloud"/>
+   </property>
+   <property name="text">
+    <string>&amp;Cloud Sync</string>
+   </property>
+   <property name="toolTip">
+    <string>Sync instances with Tesla Cloud</string>
+   </property>
+  </action>
+  <action name="actionTeslaSyncStatus">
+   <property name="icon">
+    <iconset theme="cloud"/>
+   </property>
+   <property name="text">
+    <string>Cloud: Offline</string>
+   </property>
+   <property name="toolTip">
+    <string>Tesla Cloud synchronization status</string>
+   </property>
+   <property name="enabled">
+    <bool>false</bool>
    </property>
   </action>
   <action name="actionOpenWiki">

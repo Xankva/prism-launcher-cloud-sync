@@ -57,13 +57,13 @@ void VersionFile::applyTo(LaunchProfile* profile, const RuntimeContext& runtimeC
     if (isMinecraftVersion(uid)) {
         profile->applyMinecraftVersion(version);
         profile->applyMinecraftVersionType(type);
+        profile->applyMainJar(mainJar);
         // HACK: ignore assets from other version files than Minecraft
         // workaround for stupid assets issue caused by amazon:
         // https://www.theregister.co.uk/2017/02/28/aws_is_awol_as_s3_goes_haywire/
         profile->applyMinecraftAssets(mojangAssetIndex);
     }
 
-    profile->applyMainJar(mainJar);
     profile->applyMainClass(mainClass);
     profile->applyAppletClass(appletClass);
     profile->applyMinecraftArguments(minecraftArguments);

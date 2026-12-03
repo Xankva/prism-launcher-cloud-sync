@@ -73,6 +73,7 @@
 #include "minecraft/update/FoldersTask.h"
 #include "minecraft/update/LegacyFMLLibrariesTask.h"
 #include "minecraft/update/LibrariesTask.h"
+#include "minecraft/update/MinecraftClientDownloadStep.h"
 
 #include "java/JavaUtils.h"
 
@@ -1142,6 +1143,8 @@ QList<LaunchStep::Ptr> MinecraftInstance::createUpdateTask()
     return {
         // create folders
         makeShared<FoldersTask>(this),
+        // resolve official Mojang Minecraft client download URL
+        makeShared<MinecraftClientDownloadStep>(this),
         // libraries download
         makeShared<LibrariesTask>(this),
         // FML libraries download and copy into the instance

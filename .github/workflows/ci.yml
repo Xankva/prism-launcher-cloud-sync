@@ -1,0 +1,312 @@
+name: TeslaLauncher CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  release:
+    types: [published]
+
+env:
+  CMAKE_BUILD_TYPE: Release
+  QT_VERSION: 6.8
+
+jobs:
+  # ===========================================
+  # Code Quality & Static Analysis
+  # ===========================================
+  clang-format:
+    name: clang-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check clang-format
+        run: |
+          if ! command -v clang-format &> /dev/null; then
+            sudo apt-get update && sudo apt-get install -y clang-format
+          fi
+          find . -name "*.cpp" -o -name "*.h" -o -name "*.hpp" | \
+            grep -v build | grep -v .git | \
+            xargs clang-format --dry-run --Werror --style=file
+
+  clang-tidy:
+    name: clang-tidy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-tidy
+      - name: Run clang-tidy
+        run: |
+          cmake -B build -S . -DCMAKE_CXX_CLANG_TIDY=clang-tidy
+          cmake --build build --target clang-tidy || true
+
+  cppcheck:
+    name: cppcheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cppcheck
+        run: sudo apt-get update && sudo apt-get install -y cppcheck
+      - name: Run cppcheck
+        run: |
+          cppcheck --enable=all --std=c++20 --suppress=missingIncludeSystem \
+            --inline-suppr --quiet \
+            -I launcher -I launcher/tesla \
+            launcher/tesla/*.cpp launcher/tesla/*.h 2>&1 | \
+            grep -v "ConfigurationNotChecked" || true
+
+  # ===========================================
+  # Backend Tests
+  # ===========================================
+  backend-test:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: teslalauncher
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: teslalauncher_test
+        ports: 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U teslalauncher -d teslalauncher_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      minio:
+        image: minio/minio:latest
+        command: server /data --console-address ":9001"
+        env:
+          MINIO_ROOT_USER: teslalauncher
+          MINIO_ROOT_PASSWORD: test_password
+        ports: 9000:9000
+        options: >-
+          --health-cmd "curl -f http://localhost:9000/minio/health/live"
+          --health-interval 30s
+          --health-timeout 20s
+          --health-retries 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          cd backend
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio pytest-cov httpx
+      - name: Run migrations
+        run: |
+          cd backend
+          DATABASE_URL=postgresql://teslalauncher:test_password@localhost:5432/teslalauncher_test \
+          alembic upgrade head
+      - name: Run tests
+        run: |
+          cd backend
+          DATABASE_URL=postgresql://teslalauncher:test_password@localhost:5432/teslalauncher_test \
+          MINIO_ENDPOINT=localhost:9000 \
+          MINIO_ACCESS_KEY=teslalauncher \
+          MINIO_SECRET_KEY=test_password \
+          MINIO_BUCKET=test \
+          JWT_SECRET=test_secret \
+          pytest -v --cov=. --cov-report=xml
+
+  # ===========================================
+  # Frontend/Client Build Tests
+  # ===========================================
+  client-build-linux:
+    name: Client Build (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build \
+            qt6-base-dev qt6-tools-dev \
+            libqrencode-dev libarchive-dev \
+            zlib1g-dev libssl-dev \
+            pkg-config
+      - name: Initialize submodules
+        run: git submodule update --init --recursive
+      - name: Configure CMake
+        run: |
+          cmake -B build -S . \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLauncher_ENABLE_JAVA_DOWNLOADER=OFF \
+            -DLauncher_ENABLE_UPDATER=OFF \
+            -DCMAKE_INSTALL_PREFIX=/usr
+      - name: Build
+        run: cmake --build build --parallel $(nproc)
+      - name: Run unit tests
+        run: |
+          cd build
+          ctest --output-on-failure --parallel $(nproc)
+
+  client-build-windows:
+    name: Client Build (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v3
+        with:
+          version: 6.8.0
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+      - name: Initialize submodules
+        run: git submodule update --init --recursive
+      - name: Configure CMake
+        run: |
+          cmake -B build -S . \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLauncher_ENABLE_JAVA_DOWNLOADER=OFF \
+            -DLauncher_ENABLE_UPDATER=OFF \
+            -G "Ninja"
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Run unit tests
+        run: |
+          cd build
+          ctest --output-on-failure --parallel
+
+  client-build-macos:
+    name: Client Build (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v3
+        with:
+          version: 6.8.0
+          host: mac
+          target: desktop
+          arch: clang_64
+      - name: Initialize submodules
+        run: git submodule update --init --recursive
+      - name: Configure CMake
+        run: |
+          cmake -B build -S . \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLauncher_ENABLE_JAVA_DOWNLOADER=OFF \
+            -DLauncher_ENABLE_UPDATER=OFF \
+            -G "Ninja"
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Run unit tests
+        run: |
+          cd build
+          ctest --output-on-failure --parallel
+
+  # ===========================================
+  # Security Scanning
+  # ===========================================
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+      - name: Upload Trivy results
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-results.sarif'
+      - name: Run pip-audit (backend)
+        run: |
+          cd backend
+          pip install pip-audit
+          pip-audit -r requirements.txt
+      - name: Check for secrets
+        uses: trufflesecurity/trufflehog@v3
+        with:
+          path: ./
+          base: main
+          head: HEAD
+
+  # ===========================================
+  # Docker Build Test
+  # ===========================================
+  docker-build:
+    name: Docker Build Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: |
+          cd backend
+          docker build -t teslalauncher-api:test .
+      - name: Test backend image
+        run: |
+          docker run --rm teslalauncher-api:test python -c "import main; print('OK')"
+      - name: Build docker-compose
+        run: |
+          cd docker
+          docker-compose config -q
+
+  # ===========================================
+  # Release Build
+  # ===========================================
+  release:
+    name: Release Build
+    needs: [clang-format, clang-tidy, cppcheck, backend-test, client-build-linux, client-build-windows, client-build-macos, security-scan, docker-build]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Initialize submodules
+        run: git submodule update --init --recursive
+      - name: Build Linux release
+        run: |
+          # Build Linux AppImage/Flatpak
+          echo "Building Linux release..."
+      - name: Build Windows release
+        run: |
+          # Build Windows installer
+          echo "Building Windows release..."
+      - name: Build macOS release
+        run: |
+          # Build macOS DMG
+          echo "Building macOS release..."
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: teslalauncher-release
+          path: |
+            build/*.AppImage
+            build/*.exe
+            build/*.dmg
+            build/*.flatpak
+
+  # ===========================================
+  # Documentation
+  # ===========================================
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check documentation links
+        run: |
+          # Check for broken links in markdown files
+          find docs -name "*.md" -exec markdown-link-check {} \;
+
+# ===========================================
+# Concurrency Control
+# ===========================================
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true

@@ -241,12 +241,9 @@ Result<VersionFilePtr> OneSixVersionFormat::versionFileFromJson(const QJsonDocum
             libDlInfo->artifact = out->mojangDownloads["client"];
             lib->setMojangDownloadInfo(libDlInfo);
         }
-        // we got nothing...
-        else {
-            out->addProblem(
-                ProblemSeverity::Error,
-                QObject::tr("URL for the main jar could not be determined - Mojang removed the server that we used as fallback."));
-        }
+        // If no download info is available in the metadata, the mainJar is
+        // left without a download URL. The MinecraftClientDownloadStep will
+        // resolve the official Mojang download URL before LibrariesTask runs.
         out->mainJar = lib;
     }
 

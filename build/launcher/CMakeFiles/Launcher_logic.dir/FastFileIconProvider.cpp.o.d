@@ -1,0 +1,14 @@
+launcher/CMakeFiles/Launcher_logic.dir/FastFileIconProvider.cpp.o: \
+ /home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/FastFileIconProvider.cpp \
+ /usr/include/stdc-predef.h \
+ /home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/FastFileIconProvider.h \
+ /usr/include/qt6/QtWidgets/QFileIconProvider \
+ /usr/include/qt6/QtWidgets/qfileiconprovider.h \
+ /usr/include/qt6/QtWidgets/qtwidgetsglobal.h \
+ /usr/include/qt6/QtGui/qicon.h \
+ /usr/include/qt6/QtGui/qabstractfileiconprovider.h \
+ /usr/include/qt6/QtGui/qtguiglobal.h \
+ /usr/include/qt6/QtCore/qscopedpointer.h \
+ /usr/include/qt6/QtWidgets/QApplication \
+ /usr/include/qt6/QtWidgets/qapplication.h \
+ /usr/include/qt6/QtWidgets/QStyle /usr/include/qt6/QtWidgets/qstyle.h

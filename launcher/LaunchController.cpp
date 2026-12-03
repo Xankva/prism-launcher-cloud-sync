@@ -131,7 +131,7 @@ void LaunchController::decideAccount()
 LaunchDecision LaunchController::decideLaunchMode()
 {
     if (!m_accountToUse || m_wantedLaunchMode == LaunchMode::Demo) {
-        m_actualLaunchMode = LaunchMode::Demo;
+        m_actualLaunchMode = LaunchMode::Offline;
         return LaunchDecision::Continue;
     }
 
@@ -243,7 +243,7 @@ QString LaunchController::askOfflineName(const QString& playerName, bool* ok)
             message = tr("Choose your demo mode player name");
             break;
         case LaunchMode::Offline:
-            if (m_wantedLaunchMode == LaunchMode::Normal) {
+            if (m_wantedLaunchMode == LaunchMode::Normal && m_accountToUse) {
                 auto netErr = m_accountToUse->accountData()->networkError;
                 if (Net::isServerError(netErr)) {
                     title = tr("Auth servers offline");
@@ -307,7 +307,26 @@ void LaunchController::login()
 
     m_session = std::make_shared<AuthSession>();
     m_session->launchMode = m_actualLaunchMode;
-    m_accountToUse->fillSession(m_session);
+    if (m_accountToUse) {
+        m_accountToUse->fillSession(m_session);
+    }
+
+    // If offline mode without an account, ask for player name and launch offline
+    if (m_actualLaunchMode == LaunchMode::Offline && !m_accountToUse) {
+        bool ok = false;
+        QString name = APPLICATION->settings()->get("LastOfflinePlayerName").toString();
+        if (name.isEmpty()) {
+            name = "Player";
+        }
+        auto resultName = askOfflineName(name, &ok);
+        if (!ok) {
+            emitAborted();
+            return;
+        }
+        m_session->MakeOffline(resultName);
+        launchInstance();
+        return;
+    }
 
     if (m_accountToUse->accountType() != AccountType::Offline) {
         if (m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->hasProfile()) {

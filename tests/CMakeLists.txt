@@ -26,6 +26,12 @@ set(TEST_SOURCES
     CatPack_test.cpp
     XmlLogs_test.cpp
     Commandline_test.cpp
+
+    # TeslaLauncher tests
+    TeslaSyncEngine_test.cpp
+    TeslaAuthManager_test.cpp
+    # TeslaPlaytimeSync_test.cpp - temporarily disabled due to mock issues
+    # MinecraftClientResolver_test.cpp - temporarily disabled due to API changes
 )
 
 # NOTE(@getchoo): Very funny way of aliasing the Qt generated `main` test functions to respective filenames

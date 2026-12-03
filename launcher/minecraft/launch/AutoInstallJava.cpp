@@ -15,8 +15,8 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * This file incorporates work covered by the following copyright and
- * permission notice:
+ *  This file incorporates work covered by the following copyright and
+ *  permission notice:
  *
  *      Copyright 2013-2021 MultiMC Contributors
  *
@@ -63,8 +63,8 @@ AutoInstallJava::AutoInstallJava(LaunchTask* parent)
 void AutoInstallJava::executeTask()
 {
     auto* settings = m_instance->settings();
-    if (!APPLICATION->settings()->get("AutomaticJavaSwitch").toBool() ||
-        (settings->get("OverrideJavaLocation").toBool() && QFileInfo::exists(settings->get("JavaPath").toString()))) {
+    // Only skip if user explicitly set a custom Java path
+    if (settings->get("OverrideJavaLocation").toBool() && QFileInfo::exists(settings->get("JavaPath").toString())) {
         emitSucceeded();
         return;
     }
@@ -84,30 +84,38 @@ void AutoInstallJava::executeTask()
         setJavaPath(resolved);
         return;
     }
-    if (!APPLICATION->settings()->get("AutomaticJavaDownload").toBool()) {
-        auto* javas = APPLICATION->javalist();
-        m_current_task = javas->getLoadTask();
-        connect(m_current_task.get(), &Task::finished, this, [this, javas, packProfile] {
-            for (auto i = 0; i < javas->count(); i++) {
-                auto java = std::dynamic_pointer_cast<JavaInstall>(javas->at(i));
-                if (java && packProfile->getProfile()->getCompatibleJavaMajors().contains(java->id.major())) {
-                    if (!java->is_64bit) {
-                        emit logLine(tr("The automatic Java mechanism detected a 32-bit installation of Java."), MessageLevel::Launcher);
-                    }
-                    setJavaPath(java->path);
-                    return;
+    // Load detected Java installations
+    auto* javas = APPLICATION->javalist();
+    m_current_task = javas->getLoadTask();
+    connect(m_current_task.get(), &Task::finished, this, [this, javas, packProfile] {
+        bool found = false;
+        for (auto i = 0; i < javas->count(); i++) {
+            auto java = std::dynamic_pointer_cast<JavaInstall>(javas->at(i));
+            if (java && packProfile->getProfile()->getCompatibleJavaMajors().contains(java->id.major())) {
+                if (!java->is_64bit) {
+                    emit logLine(tr("The automatic Java mechanism detected a 32-bit installation of Java."), MessageLevel::Warning);
                 }
+                setJavaPath(java->path);
+                found = true;
+                return;
             }
-            emit logLine(tr("No compatible Java version was found. Using the default one."), MessageLevel::Warning);
+        }
+        if (!found) {
+            emit logLine(tr("No compatible Java version was found. Attempting automatic Java download."), MessageLevel::Warning);
+            proceedToAutoDownload();
+        } else {
             emitSucceeded();
-        });
-        connect(m_current_task.get(), &Task::progress, this, &AutoInstallJava::setProgress);
-        connect(m_current_task.get(), &Task::stepProgress, this, &AutoInstallJava::propagateStepProgress);
-        connect(m_current_task.get(), &Task::status, this, &AutoInstallJava::setStatus);
-        connect(m_current_task.get(), &Task::details, this, &AutoInstallJava::setDetails);
-        emit progressReportingRequest();
-        return;
-    }
+        }
+    });
+    connect(m_current_task.get(), &Task::progress, this, &AutoInstallJava::setProgress);
+    connect(m_current_task.get(), &Task::stepProgress, this, &AutoInstallJava::propagateStepProgress);
+    connect(m_current_task.get(), &Task::status, this, &AutoInstallJava::setStatus);
+    connect(m_current_task.get(), &Task::details, this, &AutoInstallJava::setDetails);
+    emit progressReportingRequest();
+}
+
+void AutoInstallJava::proceedToAutoDownload()
+{
     if (m_supported_arch.isEmpty()) {
         emit logLine(tr("Your system (%1-%2) is not compatible with automatic Java installation. Using the default Java path.")
                          .arg(SysInfo::currentSystem(), SysInfo::useQTForArch()),
@@ -115,7 +123,7 @@ void AutoInstallJava::executeTask()
         emitSucceeded();
         return;
     }
-    auto wantedJavaName = packProfile->getProfile()->getCompatibleJavaName();
+    auto wantedJavaName = m_instance->getPackProfile()->getProfile()->getCompatibleJavaName();
     if (wantedJavaName.isEmpty()) {
         emit logLine(tr("Your meta information is out of date or doesn't have the information necessary to determine what installation of "
                         "Java should be used. "

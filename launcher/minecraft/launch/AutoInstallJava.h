@@ -57,6 +57,7 @@ class AutoInstallJava : public LaunchStep {
     void setJavaPathFromPartial();
     void downloadJava(Meta::Version::Ptr version, QString javaName);
     void tryNextMajorJava();
+    void proceedToAutoDownload();
 
    private:
     MinecraftInstance* m_instance;

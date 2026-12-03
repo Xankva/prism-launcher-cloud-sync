@@ -130,3 +130,11 @@ void Meta::Version::setRecommended(bool recommended)
 {
     m_recommended = recommended;
 }
+
+void Meta::Version::setProviderData(const VersionFilePtr& data)
+{
+    m_data = data;
+    setLoadStatus(LoadStatus::Remote);
+    m_sha256.clear();
+    m_fileSha256.clear();
+}

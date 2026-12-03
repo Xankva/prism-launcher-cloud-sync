@@ -1,0 +1,167 @@
+{
+	"BUILD_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/TeslaLauncher_autogen",
+	"CMAKE_BINARY_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build",
+	"CMAKE_CURRENT_BINARY_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher",
+	"CMAKE_CURRENT_SOURCE_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher",
+	"CMAKE_EXECUTABLE" : "/usr/bin/cmake",
+	"CMAKE_LIST_FILES" : 
+	[
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/CMakeLists.txt",
+		"/usr/share/ECM/modules/ECMQtDeclareLoggingCategory.cpp.in",
+		"/usr/share/ECM/modules/ECMQtDeclareLoggingCategory.h.in",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/backgrounds/backgrounds.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/multimc/multimc.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/pe_dark/pe_dark.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/pe_light/pe_light.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/pe_colored/pe_colored.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/pe_blue/pe_blue.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/breeze_dark/breeze_dark.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/breeze_light/breeze_light.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/flat/flat.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/flat_white/flat_white.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/documents/documents.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/resources/shaders/shaders.qrc",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/program_info/teslalauncher.qrc"
+	],
+	"CMAKE_SOURCE_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher",
+	"CROSS_CONFIG" : false,
+	"CXX_MODULE_UNITS" : [],
+	"DEP_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/TeslaLauncher_autogen/deps",
+	"DEP_FILE_RULE_NAME" : "TeslaLauncher_autogen/timestamp",
+	"HEADERS" : [],
+	"HEADER_EXTENSIONS" : [ "h", "hh", "h++", "hm", "hpp", "hxx", "in", "txx" ],
+	"INCLUDE_DIR" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/TeslaLauncher_autogen/include",
+	"MOC_COMPILATION_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/TeslaLauncher_autogen/mocs_compilation.cpp",
+	"MOC_DEFINITIONS" : 
+	[
+		"LAUNCHER_APPLICATION",
+		"QT_CONCURRENT_LIB",
+		"QT_CORE_LIB",
+		"QT_DBUS_LIB",
+		"QT_DISABLE_DEPRECATED_UP_TO=0x060800",
+		"QT_GUI_LIB",
+		"QT_NETWORKAUTH_LIB",
+		"QT_NETWORK_LIB",
+		"QT_NO_CONTEXTLESS_CONNECT",
+		"QT_NO_DEBUG",
+		"QT_OPENGL_LIB",
+		"QT_WARN_DEPRECATED_UP_TO=0x060800",
+		"QT_WIDGETS_LIB",
+		"QT_XML_LIB",
+		"WITH_QTDBUS"
+	],
+	"MOC_DEPEND_FILTERS" : 
+	[
+		[
+			"Q_PLUGIN_METADATA",
+			"[\n][ \t]*Q_PLUGIN_METADATA[ \t]*\\([^\\)]*FILE[ \t]*\"([^\"]+)\""
+		]
+	],
+	"MOC_INCLUDES" : 
+	[
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/murmur2",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/murmur2/src",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/libnbtplusplus/include",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/libraries/libnbtplusplus",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/qdcss/include",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/buildconfig",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/LocalPeer/include",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/libraries/rainbow/include",
+		"/usr/include/qt6/QtCore",
+		"/usr/include/qt6",
+		"/usr/lib/qt6/mkspecs/linux-g++",
+		"/usr/include/qt6/QtWidgets",
+		"/usr/include/qt6/QtGui",
+		"/usr/include/qt6/QtXml",
+		"/usr/include/qt6/QtNetwork",
+		"/usr/include/qt6/QtConcurrent",
+		"/usr/include/qt6/QtNetworkAuth",
+		"/usr/include/qt6/QtOpenGL",
+		"/usr/include/qt6/QtDBus",
+		"/usr/include",
+		"/usr/include/c++/16",
+		"/usr/include/c++/16/x86_64-pc-linux-gnu",
+		"/usr/include/c++/16/backward",
+		"/usr/lib/gcc/x86_64-pc-linux-gnu/16/include",
+		"/usr/local/include"
+	],
+	"MOC_MACRO_NAMES" : 
+	[
+		"Q_OBJECT",
+		"Q_GADGET",
+		"Q_NAMESPACE",
+		"Q_NAMESPACE_EXPORT",
+		"Q_GADGET_EXPORT",
+		"Q_ENUM_NS"
+	],
+	"MOC_OPTIONS" : [],
+	"MOC_PATH_PREFIX" : false,
+	"MOC_PREDEFS_CMD" : 
+	[
+		"/usr/bin/c++",
+		"-std=gnu++23",
+		"-w",
+		"-dM",
+		"-E",
+		"/usr/share/cmake/Modules/CMakeCXXCompilerABI.cpp"
+	],
+	"MOC_PREDEFS_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/TeslaLauncher_autogen/moc_predefs.h",
+	"MOC_RELAXED_MODE" : false,
+	"MOC_SKIP" : 
+	[
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/Launcher_logic_autogen/mocs_compilation.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_backgrounds.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_breeze_dark.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_breeze_light.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_documents.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_flat.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_flat_white.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_multimc.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_pe_blue.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_pe_colored.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_pe_dark.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_pe_light.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_shaders.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_teslalauncher.cpp"
+	],
+	"MULTI_CONFIG" : false,
+	"PARALLEL" : 6,
+	"PARSE_CACHE_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/CMakeFiles/TeslaLauncher_autogen.dir/ParseCache.txt",
+	"QT_MOC_EXECUTABLE" : "/usr/lib/qt6/moc",
+	"QT_UIC_EXECUTABLE" : "/usr/lib/qt6/uic",
+	"QT_VERSION_MAJOR" : 6,
+	"QT_VERSION_MINOR" : 12,
+	"SETTINGS_FILE" : "/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/CMakeFiles/TeslaLauncher_autogen.dir/AutogenUsed.txt",
+	"SOURCES" : 
+	[
+		[
+			"/home/rum/Documents/Useless_Project/Tesla_Launcher/launcher/main.cpp",
+			"MU",
+			null
+		]
+	],
+	"UIC_OPTIONS" : [],
+	"UIC_SEARCH_PATHS" : [],
+	"UIC_SKIP" : 
+	[
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/Launcher_logic_autogen/mocs_compilation.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_backgrounds.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_breeze_dark.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_breeze_light.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_documents.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_flat.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_flat_white.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_multimc.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_pe_blue.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_pe_colored.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_pe_dark.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_pe_light.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_shaders.cpp",
+		"/home/rum/Documents/Useless_Project/Tesla_Launcher/build/launcher/qrc_teslalauncher.cpp"
+	],
+	"UIC_UI_FILES" : [],
+	"USE_BETTER_GRAPH" : true,
+	"VERBOSITY" : 0
+}

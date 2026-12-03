@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-only AND Apache-2.0
 
 /*
- *  Prism Launcher - Minecraft Launcher
- *  Copyright (C) 2022 Sefa Eyeoglu <contact@scrumplex.net>
+ *  TeslaLauncher - Minecraft Launcher with Cloud Synchronization
+ *  Copyright (C) 2026 TeslaLauncher Contributors
  *  Copyright (C) 2022 Lenny McLennington <lenny@sneed.church>
  *  Copyright (C) 2022 Tayou <git@tayou.org>
  *  Copyright (C) 2023 TheKodeToad <TheKodeToad@proton.me>
@@ -25,6 +25,8 @@
  * This file incorporates work covered by the following copyright and
  * permission notice:
  *
+ *      Copyright 2022-2026 Prism Launcher Contributors
+ *      Copyright 2021-2022 PolyMC Contributors
  *      Copyright 2013-2021 MultiMC Contributors
  *
  *      Licensed under the Apache License, Version 2.0 (the "License");
@@ -67,6 +69,9 @@
 #include "ui/pages/global/LauncherPage.h"
 #include "ui/pages/global/MinecraftPage.h"
 #include "ui/pages/global/ProxyPage.h"
+#include "ui/pages/global/TeslaCloudPage.h"
+#include "tesla/TeslaAuthManager.h"
+#include "tesla/TeslaSyncEngine.h"
 
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
@@ -124,6 +129,7 @@
 #include "settings/Setting.h"
 
 #include "meta/Index.h"
+#include "minecraft/metadata/MetadataResolver.h"
 #include "translations/TranslationsModel.h"
 
 #include <DesktopServices.h>
@@ -664,6 +670,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("NumberOfConcurrentDownloads", 6);
         m_settings->registerSetting("NetworkRetryLimit", 2);
         m_settings->registerSetting("RequestTimeout", 15);
+        m_settings->registerSetting("TeslaCloudApiUrl", QUrl("https://api.teslalauncher.com"));
 
         QString defaultMonospace;
         int defaultSize = 11;
@@ -966,6 +973,102 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     // Themes
     m_themeManager = std::make_unique<ThemeManager>();
+
+    // Tesla Auth Manager
+    m_authManager = std::make_unique<TeslaAuthManager>(this);
+    m_authManager->setApiBaseUrl(m_settings->get("TeslaCloudApiUrl").toUrl());
+    m_authManager->initialize();
+
+    // Update auth manager when API URL setting changes
+    connect(m_settings->getSetting("TeslaCloudApiUrl").get(), &Setting::SettingChanged,
+            this, [this](const Setting&, const QVariant& value) {
+                m_authManager->setApiBaseUrl(value.toUrl());
+            });
+
+    // Tesla Sync Engine
+    m_syncEngine = std::make_unique<TeslaSyncEngine>(m_authManager.get(), this);
+    m_syncEngine->initialize();
+
+    // Connect Tesla Cloud sync lifecycle signals
+    connect(m_syncEngine.get(), &TeslaSyncEngine::syncCompleted, this, [this](const QString& syncId, bool success, const QString& error) {
+        Q_UNUSED(success);
+        Q_UNUSED(error);
+        QMutexLocker lock(&m_pendingSyncMutex);
+        m_pendingSyncIds.remove(syncId);
+        bool pendingEmpty = m_pendingSyncIds.isEmpty();
+        lock.unlock();
+
+        // If no pending syncs and no running instances/windows, exit
+        if (pendingEmpty && m_runningInstances == 0 && m_openWindows == 0) {
+            exit(0);
+        }
+    });
+
+    connect(this, &Application::instanceLaunched, this, [this](const QString& instanceId) {
+        if (!m_authManager->isAuthenticated()) {
+            return;
+        }
+        MinecraftInstance* inst = m_instances->getInstanceById(instanceId);
+        if (!inst) {
+            return;
+        }
+
+        // Download latest from cloud before launching
+        auto manifest = m_syncEngine->generateManifest(inst);
+        auto remoteManifest = m_syncEngine->downloadManifest(inst->id());
+
+        if (!remoteManifest.files.isEmpty()) {
+            auto plan = m_syncEngine->createSyncPlan(manifest, remoteManifest, remoteManifest.baselineRevision);
+            if (!plan.toDownload.isEmpty()) {
+                QString syncId = m_syncEngine->startSync(inst->id(), plan);
+                {
+                    QMutexLocker lock(&m_pendingSyncMutex);
+                    m_pendingSyncIds.insert(syncId);
+                }
+                // Wait for download to complete before launching
+                QEventLoop loop;
+                connect(m_syncEngine.get(), &TeslaSyncEngine::syncCompleted, &loop, [&loop, syncId](const QString& id, bool success, const QString&) {
+                    if (id == syncId) {
+                        loop.quit();
+                    }
+                }, Qt::SingleShotConnection);
+                loop.exec();
+            }
+        }
+    });
+
+    connect(this, &Application::instanceClosed, this, [this](const QString& instanceId) {
+        if (!m_authManager->isAuthenticated()) {
+            return;
+        }
+        MinecraftInstance* inst = m_instances->getInstanceById(instanceId);
+        if (!inst) {
+            return;
+        }
+
+        // Upload changes to cloud after closing
+        auto manifest = m_syncEngine->generateManifest(inst);
+        if (manifest.files.isEmpty()) {
+            return;
+        }
+
+        auto remoteManifest = m_syncEngine->downloadManifest(inst->id());
+        if (!remoteManifest.files.isEmpty()) {
+            auto plan = m_syncEngine->createSyncPlan(manifest, remoteManifest, remoteManifest.baselineRevision);
+            if (!plan.toUpload.isEmpty()) {
+                QString syncId = m_syncEngine->startSync(inst->id(), plan);
+                {
+                    QMutexLocker lock(&m_pendingSyncMutex);
+                    m_pendingSyncIds.insert(syncId);
+                }
+                // Don't block - let it upload in background
+                // App will wait for pending syncs on exit via shouldExitNow()
+            }
+        } else {
+            // No remote manifest, upload everything
+            m_syncEngine->uploadManifest(manifest);
+        }
+    });
 
 #ifdef Q_OS_MACOS
     // for macOS: getting directory settings will generate URL security-scoped bookmarks if needed and not present
@@ -1586,6 +1689,7 @@ bool Application::launch(MinecraftInstance* instance,
         }
         connect(controller, &LaunchController::finished, this, &Application::controllerFinished);
         addRunningInstance();
+        emit instanceLaunched(instance->id());
         QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
         return true;
     } else if (instance->isRunning()) {
@@ -1639,7 +1743,8 @@ void Application::subRunningInstance()
 
 bool Application::shouldExitNow() const
 {
-    return m_runningInstances == 0 && m_openWindows == 0;
+    QMutexLocker lock(const_cast<QMutex*>(&m_pendingSyncMutex));
+    return m_runningInstances == 0 && m_openWindows == 0 && m_pendingSyncIds.isEmpty();
 }
 
 bool Application::updatesAreAllowed() const
@@ -1670,6 +1775,11 @@ void Application::controllerFinished()
     }
     instance->setLaunchController(nullptr);
     subRunningInstance();
+
+    // Emit Tesla Cloud sync lifecycle signal
+    if (instance) {
+        emit instanceClosed(instance->id());
+    }
 
     // quit when there are no more windows.
     if (shouldExitNow()) {
@@ -1858,6 +1968,14 @@ Meta::Index* Application::metadataIndex()
         m_metadataIndex.reset(new Meta::Index());
     }
     return m_metadataIndex.get();
+}
+
+Meta::MetadataResolver* Application::metadataResolver()
+{
+    if (!m_metadataResolver) {
+        m_metadataResolver.reset(new Meta::MetadataResolver());
+    }
+    return m_metadataResolver.get();
 }
 
 void Application::updateCapabilities()

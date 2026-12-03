@@ -300,6 +300,18 @@ set(MINECRAFT_SOURCES
     minecraft/VanillaInstanceCreationTask.h
     minecraft/VersionFile.cpp
     minecraft/VersionFile.h
+    minecraft/MinecraftClientResolver.h
+    minecraft/MinecraftClientResolver.cpp
+    minecraft/update/MinecraftClientDownloadStep.h
+    minecraft/update/MinecraftClientDownloadStep.cpp
+    minecraft/metadata/MetadataProvider.h
+    minecraft/metadata/MetadataProvider.cpp
+    minecraft/metadata/MinecraftMetadataProvider.h
+    minecraft/metadata/MinecraftMetadataProvider.cpp
+    minecraft/metadata/FabricLoaderMetadataProvider.h
+    minecraft/metadata/FabricLoaderMetadataProvider.cpp
+    minecraft/metadata/MetadataResolver.h
+    minecraft/metadata/MetadataResolver.cpp
     minecraft/VersionFilterData.h
     minecraft/VersionFilterData.cpp
     minecraft/World.h
@@ -938,6 +950,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/global/ProxyPage.h
     ui/pages/global/APIPage.cpp
     ui/pages/global/APIPage.h
+    ui/pages/global/TeslaCloudPage.cpp
+    ui/pages/global/TeslaCloudPage.h
 
     # GUI - platform pages
     ui/pages/modplatform/CustomPage.cpp
@@ -1084,6 +1098,11 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/UntrustedModsDialog.cpp
     ui/dialogs/UntrustedModsDialog.h
 
+    ui/dialogs/TeslaConflictDialog.cpp
+    ui/dialogs/TeslaConflictDialog.h
+    ui/dialogs/TeslaSyncProgressDialog.cpp
+    ui/dialogs/TeslaSyncProgressDialog.h
+
     ui/dialogs/skins/SkinManageDialog.cpp
     ui/dialogs/skins/SkinManageDialog.h
 
@@ -1155,6 +1174,20 @@ SET(LAUNCHER_SOURCES
     ui/instanceview/InstanceDelegate.h
     ui/instanceview/VisualGroup.cpp
     ui/instanceview/VisualGroup.h
+
+    # TeslaLauncher Cloud Synchronization
+    tesla/TeslaAccount.h
+    tesla/TeslaAccount.cpp
+    tesla/TeslaDevice.h
+    tesla/TeslaDevice.cpp
+    tesla/TeslaAuthManager.h
+    tesla/TeslaAuthManager.cpp
+    tesla/TeslaSyncEngine.h
+    tesla/TeslaSyncEngine.cpp
+    tesla/TeslaConflictResolver.h
+    tesla/TeslaConflictResolver.cpp
+    tesla/TeslaValidator.h
+    tesla/TeslaValidator.cpp
 )
 
 if (APPLE)

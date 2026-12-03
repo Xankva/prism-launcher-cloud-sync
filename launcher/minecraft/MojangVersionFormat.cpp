@@ -224,6 +224,17 @@ Result<VersionFilePtr> MojangVersionFormat::versionFileFromJson(const QJsonDocum
             out->libraries.append(libObj);
         }
     }
+
+    // Construct the main JAR from downloads.client, like OneSixVersionFormat does.
+    if (!out->minecraftVersion.isEmpty() && out->mojangDownloads.contains("client")) {
+        auto lib = std::make_shared<Library>();
+        lib->setRawName(GradleSpecifier(QString("com.mojang:minecraft:%1:client").arg(out->minecraftVersion)));
+        auto libDlInfo = std::make_shared<MojangLibraryDownloadInfo>();
+        libDlInfo->artifact = out->mojangDownloads["client"];
+        lib->setMojangDownloadInfo(libDlInfo);
+        out->mainJar = lib;
+    }
+
     return out;
 }
 

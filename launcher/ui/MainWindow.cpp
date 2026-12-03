@@ -121,6 +121,10 @@
 #include "minecraft/mod/TexturePackFolderModel.h"
 #include "minecraft/mod/tasks/LocalResourceParse.h"
 
+#include "tesla/TeslaAuthManager.h"
+#include "tesla/TeslaAccount.h"
+#include "tesla/TeslaSyncEngine.h"
+
 #include "modplatform/ModIndex.h"
 #include "modplatform/flame/FlameAPI.h"
 #include "modplatform/flame/FlameModIndex.h"
@@ -302,6 +306,38 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(newsLabel, &QAbstractButton::clicked, this, &MainWindow::newsButtonClicked);
         connect(m_newsChecker.get(), &NewsChecker::newsLoaded, this, &MainWindow::updateNewsLabel);
         updateNewsLabel();
+    }
+
+    // Tesla Cloud Sync - toolbar button and status
+    {
+        m_teslaSyncAction = ui->actionTeslaSync;
+        m_teslaSyncStatusAction = ui->actionTeslaSyncStatus;
+
+        connect(m_teslaSyncAction, &QAction::triggered, this, &MainWindow::onTeslaSyncClicked);
+
+        connect(&m_syncStatusTimer, &QTimer::timeout, this, &MainWindow::updateTeslaSyncStatus);
+        m_syncStatusTimer.setInterval(2000);
+        m_syncStatusTimer.start();
+
+        // Connect to auth state changes
+        connect(APPLICATION->authManager(), &TeslaAuthManager::stateChanged, this, [this](TeslaAuthManager::AuthState state) {
+            updateTeslaSyncStatus();
+            if (state == TeslaAuthManager::AuthState::Authenticated && APPLICATION->authManager()->isMicrosoftAccount()) {
+                QTimer::singleShot(0, APPLICATION->syncEngine(), &TeslaSyncEngine::refreshInstanceSyncStates);
+            }
+        });
+        connect(APPLICATION->syncEngine(), &TeslaSyncEngine::syncProgress, this, &MainWindow::onTeslaSyncProgress);
+        connect(APPLICATION->syncEngine(), &TeslaSyncEngine::syncCompleted, this, &MainWindow::onTeslaSyncCompleted);
+
+        // Connect to instance lifecycle for auto-sync on launch/close
+        connect(APPLICATION, &Application::instanceLaunched, this, &MainWindow::onInstanceLaunched);
+        connect(APPLICATION, &Application::instanceClosed, this, &MainWindow::onInstanceClosed);
+
+        // Initial status update
+        updateTeslaSyncStatus();
+
+        // Auto-sync on startup (deferred to allow window to show)
+        QTimer::singleShot(1000, this, &MainWindow::startAutoSync);
     }
 
     // Create the instance list widget
@@ -1866,5 +1902,331 @@ void MainWindow::handleInstanceRename(const QString& before, const QString& afte
 
     if (syncGroup) {
         APPLICATION->instances()->setInstanceGroup(newID, origGroup);
+    }
+}
+
+void MainWindow::onTeslaSyncClicked()
+{
+    if (!APPLICATION->authManager()->isMicrosoftAccount()) {
+        QMessageBox::information(this, tr("Microsoft Account Required"),
+            tr("Cloud sync uses the same Microsoft account as Minecraft.\n\n"
+               "Open the Cloud page and click \"Use my Minecraft account\", then try again."));
+        return;
+    }
+
+    if (m_selectedInstance) {
+        syncSelectedInstance();
+    } else {
+        QMessageBox::information(this, tr("Sync All"),
+            tr("Select an instance from the list, then click Cloud Sync to sync it."));
+    }
+}
+
+void MainWindow::onTeslaSyncProgress(const QString& syncId, const TeslaSync::SyncProgress& progress)
+{
+    Q_UNUSED(syncId);
+
+    if (progress.status == TeslaSync::SyncStatus::Running) {
+        m_teslaSyncStatusAction->setText(tr("Cloud: Syncing %1/%2 files")
+            .arg(progress.filesCompleted)
+            .arg(progress.filesTotal > 0 ? progress.filesTotal : 0));
+        m_teslaSyncStatusAction->setEnabled(true);
+    } else if (progress.status == TeslaSync::SyncStatus::Completed) {
+        m_teslaSyncStatusAction->setText(tr("Cloud: Synced"));
+        m_teslaSyncStatusAction->setEnabled(true);
+    } else if (progress.status == TeslaSync::SyncStatus::Failed) {
+        m_teslaSyncStatusAction->setText(tr("Cloud: Sync Failed"));
+        m_teslaSyncStatusAction->setEnabled(true);
+    } else if (progress.status == TeslaSync::SyncStatus::Cancelled) {
+        m_teslaSyncStatusAction->setText(tr("Cloud: Cancelled"));
+        m_teslaSyncStatusAction->setEnabled(true);
+    } else {
+        m_teslaSyncStatusAction->setText(tr("Cloud: Online"));
+        m_teslaSyncStatusAction->setEnabled(true);
+    }
+}
+
+void MainWindow::onTeslaSyncCompleted(const QString& syncId, bool success, const QString& errorMessage)
+{
+    Q_UNUSED(syncId);
+
+    if (success) {
+        m_teslaSyncStatusAction->setText(tr("Cloud: Synced"));
+        m_teslaSyncStatusAction->setEnabled(true);
+        QTimer::singleShot(0, APPLICATION->syncEngine(), &TeslaSyncEngine::refreshInstanceSyncStates);
+    } else {
+        m_teslaSyncStatusAction->setText(tr("Cloud: Sync Failed"));
+        m_teslaSyncStatusAction->setEnabled(true);
+        QMessageBox::warning(this, tr("Sync Failed"), errorMessage);
+    }
+
+    m_activeSyncId.clear();
+}
+
+void MainWindow::onInstanceLaunched(const QString& instanceId)
+{
+    // Sync instance before launching - upload local changes to cloud
+    if (!APPLICATION->authManager()->isMicrosoftAccount()) {
+        return;
+    }
+
+    MinecraftInstance* inst = APPLICATION->instances()->getInstanceById(instanceId);
+    if (!inst) {
+        return;
+    }
+
+    // Generate manifest and upload before launch
+    auto* syncEngine = APPLICATION->syncEngine();
+    auto manifest = syncEngine->generateManifest(inst);
+
+    if (manifest.files.isEmpty()) {
+        return; // Nothing to sync
+    }
+
+    // Try to upload - if instance not linked yet, this creates it
+    if (syncEngine->uploadManifest(manifest)) {
+        qInfo() << "Pre-launch sync uploaded manifest for instance:" << instanceId;
+    }
+}
+
+void MainWindow::onInstanceClosed(const QString& instanceId)
+{
+    // Sync/validate instance after Minecraft closes
+    if (!APPLICATION->authManager()->isMicrosoftAccount()) {
+        return;
+    }
+
+    MinecraftInstance* inst = APPLICATION->instances()->getInstanceById(instanceId);
+    if (!inst) {
+        return;
+    }
+
+    auto* syncEngine = APPLICATION->syncEngine();
+
+    // Generate updated manifest after play session
+    auto manifest = syncEngine->generateManifest(inst);
+    if (manifest.files.isEmpty()) {
+        return;
+    }
+
+    // Upload changes to cloud
+    if (syncEngine->uploadManifest(manifest)) {
+        qInfo() << "Post-close sync uploaded manifest for instance:" << instanceId;
+    }
+
+    // Validate instance integrity
+    auto validation = syncEngine->validateInstance(instanceId);
+    if (!validation.isValid && !validation.errors.isEmpty()) {
+        QString warningMsg = tr("Instance '%1' has integrity issues:\n").arg(inst->name());
+        if (validation.missingLocalFiles > 0)
+            warningMsg += tr("• %1 missing local files\n").arg(validation.missingLocalFiles);
+        if (validation.corruptedFiles > 0)
+            warningMsg += tr("• %1 corrupted files\n").arg(validation.corruptedFiles);
+        if (validation.extraLocalFiles > 0)
+            warningMsg += tr("• %1 extra local files\n").arg(validation.extraLocalFiles);
+        warningMsg += tr("\nClick Cloud Sync to repair from cloud.");
+
+        QMessageBox::warning(this, tr("Instance Integrity Warning"), warningMsg);
+    }
+}
+
+void MainWindow::updateTeslaSyncStatus()
+{
+    m_teslaSyncAction->setEnabled(true);
+    m_teslaSyncStatusAction->setEnabled(true);
+    m_teslaSyncStatusAction->setVisible(true);
+
+    auto* authManager = APPLICATION->authManager();
+    bool authenticated = authManager->isAuthenticated();
+
+    if (!authenticated || !authManager->isMicrosoftAccount()) {
+        m_teslaSyncStatusAction->setText(tr("Offline"));
+        return;
+    }
+
+    // Check cloud connectivity like TeslaCloudPage does
+    bool cloudConnected = checkCloudConnectivity();
+
+    if (cloudConnected) {
+        m_teslaSyncStatusAction->setText(tr("Connected"));
+    } else {
+        m_teslaSyncStatusAction->setText(tr("Offline"));
+    }
+}
+
+bool MainWindow::checkCloudConnectivity()
+{
+    auto* authManager = APPLICATION->authManager();
+    if (!authManager || !authManager->networkManager()) {
+        return false;
+    }
+
+    auto makeRequest = [this, authManager](const QString& accessToken) -> std::pair<int, bool> {
+        QUrl url(authManager->apiBaseUrl().toString() + "/api/v1/auth/me");
+        QNetworkRequest request(url);
+        request.setRawHeader("Authorization", ("Bearer " + accessToken).toUtf8());
+
+        QNetworkReply* reply = authManager->networkManager()->get(request);
+        QEventLoop loop;
+        QTimer timeoutTimer;
+        timeoutTimer.setSingleShot(true);
+        timeoutTimer.setInterval(3000); // 3 second timeout
+
+        connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        connect(&timeoutTimer, &QTimer::timeout, &loop, &QEventLoop::quit);
+
+        timeoutTimer.start();
+        loop.exec();
+
+        int status = 0;
+        if (!timeoutTimer.isActive()) {
+            reply->abort();
+            status = 0;
+        } else {
+            status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        }
+        reply->deleteLater();
+        return {status, (status >= 200 && status < 300)};
+    };
+
+    QString accessToken = authManager->accessToken();
+    auto [status, connected] = makeRequest(accessToken);
+
+    if (status == 401 && authManager->ensureValidToken()) {
+        QEventLoop loop;
+        QTimer::singleShot(500, &loop, &QEventLoop::quit);
+        loop.exec();
+
+        accessToken = authManager->accessToken();
+        if (!accessToken.isEmpty()) {
+            auto [newStatus, newConnected] = makeRequest(accessToken);
+            status = newStatus;
+            connected = newConnected;
+        }
+    }
+
+    return connected;
+}
+
+void MainWindow::startAutoSync()
+{
+    auto* syncEngine = APPLICATION->syncEngine();
+    auto instances = APPLICATION->instances();
+
+    // Cloud sync is only allowed with the Microsoft account used for Minecraft.
+    if (!APPLICATION->authManager()->isMicrosoftAccount()) {
+        return;
+    }
+
+    for (int i = 0; i < instances->rowCount(); ++i) {
+        auto index = instances->index(i);
+        QString id = index.data(InstanceList::InstanceIDRole).toString();
+        MinecraftInstance* inst = instances->getInstanceById(id);
+        if (!inst) {
+            continue;
+        }
+
+        auto manifest = syncEngine->generateManifest(inst);
+        if (manifest.files.isEmpty()) {
+            continue;
+        }
+
+        syncEngine->uploadManifest(manifest);
+    }
+
+    // Pick up the authoritative "synced" state from the backend.
+    QTimer::singleShot(0, syncEngine, &TeslaSyncEngine::refreshInstanceSyncStates);
+
+    qInfo() << "Auto-sync completed for all instances";
+}
+
+void MainWindow::syncSelectedInstance()
+{
+    if (!m_selectedInstance) {
+        QMessageBox::warning(this, tr("No instance selected"),
+            tr("Please select an instance from the list first."));
+        return;
+    }
+
+    if (!APPLICATION->authManager()->isMicrosoftAccount()) {
+        QMessageBox::information(this, tr("Microsoft Account Required"),
+            tr("Cloud sync uses the same Microsoft account as Minecraft.\n\n"
+               "Open the Cloud page and click \"Use my Minecraft account\", then try again."));
+        return;
+    }
+
+    auto* syncEngine = APPLICATION->syncEngine();
+    auto manifest = syncEngine->generateManifest(m_selectedInstance);
+
+    if (manifest.files.isEmpty()) {
+        QMessageBox::information(this, tr("Empty Instance"),
+            tr("The selected instance has no files to sync."));
+        return;
+    }
+
+    // Try to download remote manifest to compare
+    auto remoteManifest = syncEngine->downloadManifest(m_selectedInstance->id());
+
+    if (remoteManifest.files.isEmpty()) {
+        // No remote manifest - first time sync, upload everything
+        bool ok = syncEngine->uploadManifest(manifest);
+        if (ok) {
+            QMessageBox::information(this, tr("Upload Complete"),
+                tr("Instance '%1' uploaded to Tesla Cloud successfully.").arg(m_selectedInstance->name()));
+        } else {
+            QMessageBox::warning(this, tr("Upload Failed"),
+                tr("Failed to upload instance '%1' to Tesla Cloud.").arg(m_selectedInstance->name()));
+        }
+        return;
+    }
+
+    // Create sync plan and execute
+    auto plan = syncEngine->createSyncPlan(manifest, remoteManifest, remoteManifest.baselineRevision);
+
+    // Warn if upload is not complete
+    if (!plan.toUpload.isEmpty() && plan.toDownload.isEmpty()) {
+        QMessageBox::StandardButton reply = QMessageBox::question(this, tr("Incomplete Upload"),
+            tr("Instance '%1' has %2 file(s) to upload to cloud (%3 bytes).\n"
+               "No files to download from cloud.\n\n"
+               "Do you want to proceed with the upload?")
+                .arg(m_selectedInstance->name())
+                .arg(plan.toUpload.size())
+                .arg(plan.totalBytesUp),
+            QMessageBox::Yes | QMessageBox::No);
+        if (reply == QMessageBox::No) {
+            return;
+        }
+    }
+
+    QString syncId = syncEngine->startSync(m_selectedInstance->id(), plan);
+    m_activeSyncId = syncId;
+
+    m_teslaSyncStatusAction->setText(tr("Cloud: Syncing..."));
+    m_teslaSyncStatusAction->setEnabled(true);
+}
+
+void MainWindow::validateSelectedInstance()
+{
+    if (!m_selectedInstance) {
+        QMessageBox::warning(this, tr("No instance selected"),
+            tr("Please select an instance from the list first."));
+        return;
+    }
+
+    auto* syncEngine = APPLICATION->syncEngine();
+    auto validation = syncEngine->validateInstance(m_selectedInstance->id());
+
+    QString msg = tr("Validation for '%1':\n\n").arg(m_selectedInstance->name());
+    msg += tr("• Total files: %1\n").arg(validation.totalFiles);
+    msg += tr("• Matching files: %1\n").arg(validation.matchingFiles);
+    msg += tr("• Modified files: %1\n").arg(validation.modifiedFiles);
+    msg += tr("• Missing local files: %1\n").arg(validation.missingLocalFiles);
+    msg += tr("• Extra local files: %1\n").arg(validation.extraLocalFiles);
+    msg += tr("• Corrupted files: %1\n").arg(validation.corruptedFiles);
+
+    if (validation.isValid) {
+        QMessageBox::information(this, tr("Validation Complete"), msg + tr("\nAll files match the cloud."));
+    } else {
+        QMessageBox::warning(this, tr("Validation Issues"), msg + tr("\nClick Cloud Sync to repair from cloud."));
     }
 }
